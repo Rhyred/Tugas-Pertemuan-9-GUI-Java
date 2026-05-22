@@ -29,6 +29,9 @@ public class MainApp {
             // Add Calculator Tab
             tabbedPane.addTab("Kalkulator", new CalculatorPanel());
 
+            // About me 
+            tabbedPane.addTab("Profil Saya", new AboutPanel());
+            
             // Add Database CRUD Tab
             tabbedPane.addTab("Database Postgres (CRUD)", new CrudPanel());
 

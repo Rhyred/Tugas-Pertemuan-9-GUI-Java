@@ -1,10 +1,17 @@
 package com.robi.app;
 
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.border.EmptyBorder;
 
 public class CalculatorPanel extends JPanel {
     private final JTextField displayFormula;
@@ -53,12 +60,20 @@ public class CalculatorPanel extends JPanel {
 
         add(displayPanel, BorderLayout.NORTH);
 
-        // Button panel
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new GridLayout(5, 4, 10, 10));
+        JPanel keypadPanel = new JPanel();
+        keypadPanel.setLayout(new BoxLayout(keypadPanel, BoxLayout.Y_AXIS));
+        keypadPanel.setBackground(Theme.BG_DARK);
+
+        // Function row: keeps special controls separate so the main keypad stays balanced.
+        JPanel functionPanel = new JPanel(new GridLayout(1, 2, 10, 10));
+        functionPanel.setBackground(Theme.BG_DARK);
+        functionPanel.add(createButton("π", Theme.SUCCESS, Theme.BG_DARK));
+        functionPanel.add(createButton("x^y", Theme.OPERATOR, Theme.BG_DARK));
+
+        // Main keypad
+        JPanel buttonPanel = new JPanel(new GridLayout(5, 4, 10, 10));
         buttonPanel.setBackground(Theme.BG_DARK);
 
-        // Buttons layout
         String[] buttons = {
             "C", "⌫", "√", "÷",
             "7", "8", "9", "×",
@@ -71,7 +86,6 @@ public class CalculatorPanel extends JPanel {
             Color btnBg = Theme.BG_PANEL;
             Color btnFg = Theme.TEXT_PRIMARY;
 
-            // Highlight buttons based on type
             if (txt.matches("[0-9.]")) {
                 btnBg = Theme.BG_CARD;
             } else if (txt.equals("C") || txt.equals("⌫")) {
@@ -81,17 +95,18 @@ public class CalculatorPanel extends JPanel {
                 btnBg = Theme.ACCENT;
                 btnFg = Theme.BG_DARK;
             } else {
-                // Operators (+, -, ×, ÷, √, ±)
                 btnBg = Theme.OPERATOR;
                 btnFg = Theme.BG_DARK;
             }
 
-            Theme.RoundedButton btn = new Theme.RoundedButton(txt, btnBg, btnFg);
-            btn.addActionListener(new ButtonClickListener());
-            buttonPanel.add(btn);
+            buttonPanel.add(createButton(txt, btnBg, btnFg));
         }
 
-        add(buttonPanel, BorderLayout.CENTER);
+        keypadPanel.add(functionPanel);
+        keypadPanel.add(Box.createVerticalStrut(10));
+        keypadPanel.add(buttonPanel);
+
+        add(keypadPanel, BorderLayout.CENTER);
     }
 
     private class ButtonClickListener implements ActionListener {
@@ -105,8 +120,9 @@ public class CalculatorPanel extends JPanel {
                 case "C" -> handleClear();
                 case "⌫" -> handleBackspace();
                 case "±" -> handleSignChange();
-                case "+", "-", "×", "÷" -> handleOperator(command);
+                case "+", "-", "×", "÷", "x^y" -> handleOperator(command);
                 case "√" -> handleSquareRoot();
+                case "π" -> handlePi();
                 case "=" -> handleEqual();
             }
         }
@@ -199,6 +215,18 @@ public class CalculatorPanel extends JPanel {
         } catch (NumberFormatException ignored) {}
     }
 
+    private void handlePi() {
+        displayMain.setText(formatNumber(Math.PI));
+        displayFormula.setText("π ≈ 22/7 | 3.14");
+        startNewNumber = true;
+    }
+
+    private Theme.RoundedButton createButton(String text, Color bg, Color fg) {
+        Theme.RoundedButton btn = new Theme.RoundedButton(text, bg, fg);
+        btn.addActionListener(new ButtonClickListener());
+        return btn;
+    }
+
     private void handleEqual() {
         if (currentOperator.isEmpty()) return;
         try {
@@ -216,6 +244,7 @@ public class CalculatorPanel extends JPanel {
             case "+" -> result += secondOperand;
             case "-" -> result -= secondOperand;
             case "×" -> result *= secondOperand;
+            case "x^y" -> result = Math.pow(result, secondOperand);
             case "÷" -> {
                 if (secondOperand == 0) {
                     displayMain.setText("Error: Div by 0");
